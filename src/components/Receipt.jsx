@@ -132,8 +132,12 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
           </thead>
           <tbody>
             {items.map((item, i) => (
-              <tr key={i} className="border-b border-dotted" style={{ borderColor: '#e8d5a3' }}>
-                <td className="py-1 pr-2 max-w-[120px] truncate">{item.product_name}</td>
+              <tr key={i}>
+                <td className="py-1 pr-2 max-w-[120px] truncate">
+                  {/* Screen: full name · Print: first 10 characters */}
+                  <span className="rc-full">{item.product_name}</span>
+                  <span className="rc-short">{(item.product_name || '').slice(0, 10)}</span>
+                </td>
                 <td className="py-1 text-right">{parseFloat(item.quantity)}</td>
                 <td className="py-1 text-right">₹{fmt(item.unit_price)}</td>
                 <td className="py-1 text-right">₹{fmt(item.line_total)}</td>
@@ -213,6 +217,9 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
       {/* Print styles — only the copied receipt prints, sized for 80 mm thermal paper */}
       <style>{`
         #receipt-print-root { display: none; }
+        .receipt-items .rc-short { display: none; }
+        #receipt-print-root .rc-full { display: none !important; }
+        #receipt-print-root .rc-short { display: inline !important; }
         /* All receipt text bold; item lines (name, qty, rate, amount) bold italic — screen and print */
         .receipt-bold, .receipt-bold *, #receipt-print-root, #receipt-print-root * { font-weight: 700 !important; }
         .receipt-items td, .receipt-items th, #receipt-print-root table td, #receipt-print-root table th { font-style: italic !important; }
