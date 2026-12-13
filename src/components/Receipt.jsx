@@ -36,13 +36,47 @@ function ReceiptModal({ title, onClose, children, wide }) {
 /**
  * Printable receipt modal.
  * Props: sale (object), items (array of sale_items), onClose
- * Prints only the #receipt-print region (see print styles in the page using it,
- * or the global styles in App.css).
+ * Prints only the #receipt-print region on 80 mm thermal paper (see printReceiptElement).
  */
-export default function Receipt({ sale, items, onClose, quickKeys = false }) {
-  const handlePrint = () => {
-    setTimeout(() => window.print(), 50);
+// Thermal receipt paper: 3" / 80 mm roll, ~72 mm printable
+const PAPER_MM   = 80;
+const CONTENT_MM = 72;
+
+/**
+ * Print only the receipt on 80 mm roll paper.
+ * The receipt is copied into a top-level #receipt-print-root (everything else is
+ * display:none while printing, so the page is not as tall as the whole app) and the
+ * page size is set to 80 mm wide × exactly the receipt's height — no A4 / long blank paper.
+ */
+function printReceiptElement(el) {
+  if (!el) { window.print(); return; }
+  document.getElementById('receipt-print-root')?.remove();
+  document.getElementById('receipt-page-style')?.remove();
+  const root = document.createElement('div');
+  root.id = 'receipt-print-root';
+  root.innerHTML = el.innerHTML;
+  document.body.appendChild(root);
+  // Measure off-screen at the print width to size the page length (96 px per inch → mm)
+  root.style.cssText = `display:block;position:absolute;left:-10000px;top:0;width:${CONTENT_MM}mm;`
+    + 'font-family:"Courier New",monospace;font-size:11px;line-height:1.3;';
+  const heightMm = Math.ceil(root.scrollHeight * 25.4 / 96) + 8;
+  root.style.cssText = '';
+  const pageStyle = document.createElement('style');
+  pageStyle.id = 'receipt-page-style';
+  pageStyle.textContent = `@media print { @page { size: ${PAPER_MM}mm ${heightMm}mm; margin: 0; } }`;
+  document.head.appendChild(pageStyle);
+  document.body.classList.add('printing-receipt');
+  const cleanup = () => {
+    document.body.classList.remove('printing-receipt');
+    root.remove(); pageStyle.remove();
+    window.removeEventListener('afterprint', cleanup);
   };
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(() => window.print(), 50);
+}
+
+export default function Receipt({ sale, items, onClose, quickKeys = false }) {
+  const handlePrint = () => printReceiptElement(document.getElementById('receipt-print'));
 
   // Billing screen (quickKeys): Enter = close for next customer, P = print,
   // optional auto-print of every bill (for when a receipt printer is connected)
@@ -176,24 +210,30 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
           Auto-print every bill (turn on when the receipt printer is connected)
         </label>
       )}
-      {/* Print styles — only the receipt content prints, everything else hidden */}
+      {/* Print styles — only the copied receipt prints, sized for 80 mm thermal paper */}
       <style>{`
+        #receipt-print-root { display: none; }
         @media print {
-          body * { visibility: hidden !important; }
-          #receipt-print, #receipt-print * { visibility: visible !important; }
-          #receipt-print {
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 80mm !important;
-            margin: 0 !important;
-            padding: 8px !important;
-            background: white !important;
-            box-shadow: none !important;
-            border: none !important;
-            font-size: 12px !important;
+          body.printing-receipt > *:not(#receipt-print-root) { display: none !important; }
+          html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+          #receipt-print-root {
+            display: block !important;
+            width: ${CONTENT_MM}mm;
+            margin: 0 auto;
+            padding: 2mm 0;
+            font-family: 'Courier New', monospace;
+            font-size: 11px; line-height: 1.3;
+            color: #000 !important;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
           }
-          @page { size: 80mm auto; margin: 0; }
+          /* Thermal printers are black only — make everything crisp black */
+          #receipt-print-root * { color: #000 !important; background: transparent !important; border-color: #000 !important; }
+          #receipt-print-root table { width: 100%; border-collapse: collapse; }
+          #receipt-print-root td, #receipt-print-root th { padding: 1px 0; font-size: 11px; }
+          #receipt-print-root td:first-child { white-space: normal; max-width: none; overflow: visible; }
+          #receipt-print-root img { width: 36px !important; height: 36px !important; filter: grayscale(1); }
+          #receipt-print-root .text-base { font-size: 13px !important; }
+          #receipt-print-root .h-px { height: 0 !important; border-top: 1px dashed #000; }
         }
       `}</style>
     </ReceiptModal>
