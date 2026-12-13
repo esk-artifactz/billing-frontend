@@ -98,7 +98,7 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
 
   return (
     <ReceiptModal title="Receipt" onClose={onClose}>
-      <div id="receipt-print" className="font-mono text-sm">
+      <div id="receipt-print" className="receipt-bold font-mono text-sm">
         <div className="flex items-center gap-3 mb-3">
           <img src="/logo.jpg" alt="Crown Tea Hub"
             style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `2px solid ${B.gold}`, flexShrink: 0 }} />
@@ -121,7 +121,7 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
           )}
         </div>
         <hr className="border-dashed my-2" style={{ borderColor: B.goldDark }} />
-        <table className="w-full text-xs mb-3">
+        <table className="receipt-items w-full text-xs mb-3">
           <thead>
             <tr className="border-b border-dashed" style={{ borderColor: B.goldDark }}>
               <th className="text-left pb-1">Item</th>
@@ -213,6 +213,9 @@ export default function Receipt({ sale, items, onClose, quickKeys = false }) {
       {/* Print styles — only the copied receipt prints, sized for 80 mm thermal paper */}
       <style>{`
         #receipt-print-root { display: none; }
+        /* All receipt text bold; item lines (name, qty, rate, amount) bold italic — screen and print */
+        .receipt-bold, .receipt-bold *, #receipt-print-root, #receipt-print-root * { font-weight: 700 !important; }
+        .receipt-items td, .receipt-items th, #receipt-print-root table td, #receipt-print-root table th { font-style: italic !important; }
         @media print {
           body.printing-receipt > *:not(#receipt-print-root) { display: none !important; }
           html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
